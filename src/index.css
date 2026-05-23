@@ -1,0 +1,78 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@theme {
+  --color-theme-primary: var(--theme-color, #00e5ff);
+  --color-theme-secondary: var(--theme-color-secondary, #00ff88);
+  --animate-shimmer: shimmer 2s infinite linear;
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+}
+
+@layer base {
+  :root {
+    --theme-color: #00e5ff;
+    --theme-color-secondary: #00ff88;
+  }
+  html, body, #root {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  
+  /* Markdown overrides to ensure rendering */
+  .markdown-body em {
+    font-style: italic;
+  }
+  .markdown-body strong {
+    font-weight: bold;
+  }
+  .markdown-body code {
+    background-color: rgba(255, 255, 255, 0.1);
+    padding: 2px 4px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 0.9em;
+  }
+  .markdown-body ul {
+    list-style-type: disc;
+    padding-left: 1.5em;
+    margin-top: 0.25em;
+    margin-bottom: 0.25em;
+  }
+  .markdown-body ol {
+    list-style-type: decimal;
+    padding-left: 1.5em;
+    margin-top: 0.25em;
+    margin-bottom: 0.25em;
+  }
+  .markdown-body li {
+    margin-top: 0.125em;
+    margin-bottom: 0.125em;
+  }
+  .markdown-body p {
+    margin-top: 0.25em;
+    margin-bottom: 0.25em;
+  }
+}
+
+@layer utilities {
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
+}

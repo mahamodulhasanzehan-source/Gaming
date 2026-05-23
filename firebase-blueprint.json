@@ -1,0 +1,77 @@
+{
+  "entities": {
+    "UserStats": {
+      "title": "UserStats",
+      "description": "User's screen time statistics and profile info",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The user's unique ID" },
+        "displayName": { "type": "string", "description": "The user's display name" },
+        "photoURL": { "type": "string", "description": "The user's profile picture URL" },
+        "dailyScreenTime": { "type": "number", "description": "Screen time for the current day in seconds" },
+        "weeklyScreenTime": { "type": "number", "description": "Screen time for the current week in seconds" },
+        "monthlyScreenTime": { "type": "number", "description": "Screen time for the current month in seconds" },
+        "overallScreenTime": { "type": "number", "description": "Overall screen time in seconds" },
+        "appScreenTime": {
+          "type": "object",
+          "description": "Map of app names to screen time in seconds"
+        },
+        "topApps": {
+          "type": "object",
+          "description": "Top apps for day, week, month, overall"
+        },
+        "history": {
+          "type": "object",
+          "description": "History data for day, week, month"
+        },
+        "formattedStats": {
+          "type": "object",
+          "description": "Formatted stats (hours, minutes, seconds) for day, week, month, overall"
+        },
+        "theme": { "type": "string", "description": "User's selected theme" },
+        "customThemeColors": { "type": "object", "description": "User's custom theme colors" },
+        "modulePositions": { "type": "object", "description": "User's module positions" },
+        "lastUpdated": { "type": "string", "format": "date-time", "description": "Last time the stats were updated" }
+      },
+      "required": ["uid"]
+    },
+    "Note": {
+      "title": "Note",
+      "description": "A user's note",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The note's unique ID" },
+        "content": { "type": "string", "description": "The note's content" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the note was created" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "When the note was last updated" }
+      },
+      "required": ["id", "content", "createdAt"]
+    },
+    "Achievement": {
+      "title": "Achievement",
+      "description": "A user's achievement",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The achievement's unique ID" },
+        "title": { "type": "string", "description": "The achievement's title" },
+        "description": { "type": "string", "description": "The achievement's description" },
+        "unlockedAt": { "type": "string", "format": "date-time", "description": "When the achievement was unlocked" }
+      },
+      "required": ["id", "title", "unlockedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserStats" },
+      "description": "User's main profile and screen time stats"
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/Note" },
+      "description": "User's notes"
+    },
+    "/users/{userId}/achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/Achievement" },
+      "description": "User's unlocked achievements"
+    }
+  }
+}

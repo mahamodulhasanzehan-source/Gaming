@@ -1,0 +1,120 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: userId
+    // Fields:
+    //   - uid: string (required, immutable) - User's unique ID
+    //   - displayName: string (optional) - User's display name
+    //   - photoURL: string (optional) - User's profile picture URL
+    //   - dailyScreenTime: number (optional) - Screen time for the current day in seconds
+    //   - weeklyScreenTime: number (optional) - Screen time for the current week in seconds
+    //   - monthlyScreenTime: number (optional) - Screen time for the current month in seconds
+    //   - overallScreenTime: number (optional) - Overall screen time in seconds
+    //   - appScreenTime: map (optional) - Map of app names to screen time in seconds
+    //   - lastUpdated: string (optional) - Last time the stats were updated
+    //
+    // Collection: users/{userId}/notes
+    // Document ID: noteId
+    // Fields:
+    //   - id: string (required, immutable) - Note's unique ID
+    //   - content: string (required) - Note's content
+    //   - createdAt: string (required, immutable) - When the note was created
+    //   - updatedAt: string (optional) - When the note was last updated
+    //
+    // Collection: users/{userId}/achievements
+    // Document ID: achievementId
+    // Fields:
+    //   - id: string (required, immutable) - Achievement's unique ID
+    //   - title: string (required) - Achievement's title
+    //   - description: string (optional) - Achievement's description
+    //   - unlockedAt: string (required, immutable) - When the achievement was unlocked
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) || request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Domain Validators
+    function isValidUserStats() {
+      return (!('uid' in request.resource.data) || request.resource.data.uid is string) &&
+             (!('displayName' in request.resource.data) || request.resource.data.displayName is string) &&
+             (!('photoURL' in request.resource.data) || request.resource.data.photoURL is string) &&
+             (!('dailyScreenTime' in request.resource.data) || request.resource.data.dailyScreenTime is number) &&
+             (!('weeklyScreenTime' in request.resource.data) || request.resource.data.weeklyScreenTime is number) &&
+             (!('monthlyScreenTime' in request.resource.data) || request.resource.data.monthlyScreenTime is number) &&
+             (!('overallScreenTime' in request.resource.data) || request.resource.data.overallScreenTime is number) &&
+             (!('appScreenTime' in request.resource.data) || request.resource.data.appScreenTime is map) &&
+             (!('topApps' in request.resource.data) || request.resource.data.topApps is map) &&
+             (!('history' in request.resource.data) || request.resource.data.history is map) &&
+             (!('formattedStats' in request.resource.data) || request.resource.data.formattedStats is map) &&
+             (!('theme' in request.resource.data) || request.resource.data.theme is string) &&
+             (!('customThemeColors' in request.resource.data) || request.resource.data.customThemeColors == null || request.resource.data.customThemeColors is map) &&
+             (!('modulePositions' in request.resource.data) || request.resource.data.modulePositions == null || request.resource.data.modulePositions is map) &&
+             (!('lastUpdated' in request.resource.data) || request.resource.data.lastUpdated is string);
+    }
+
+    function isValidNote() {
+      return hasRequiredFields(['id', 'content', 'createdAt']) &&
+             request.resource.data.id is string &&
+             request.resource.data.content is string &&
+             request.resource.data.content.size() <= 10000 &&
+             request.resource.data.createdAt is string &&
+             (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is string);
+    }
+
+    function isValidAchievement() {
+      return hasRequiredFields(['id', 'title', 'unlockedAt']) &&
+             request.resource.data.id is string &&
+             request.resource.data.title is string &&
+             request.resource.data.title.size() <= 100 &&
+             request.resource.data.unlockedAt is string &&
+             (!('description' in request.resource.data) || (request.resource.data.description is string && request.resource.data.description.size() <= 500));
+    }
+
+    // Rules
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUserStats() && uidUnchanged();
+      allow update: if isOwner(userId) && isValidUserStats() && uidNotModified();
+      allow delete: if isOwner(userId);
+      
+      match /notes/{noteId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidNote() && (!('id' in request.resource.data) || request.resource.data.id == noteId);
+        allow update: if isOwner(userId) && isValidNote() && (!('id' in request.resource.data) || request.resource.data.id == resource.data.id) && (!('createdAt' in request.resource.data) || request.resource.data.createdAt == resource.data.createdAt);
+        allow delete: if isOwner(userId);
+      }
+
+      match /achievements/{achievementId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidAchievement() && (!('id' in request.resource.data) || request.resource.data.id == achievementId);
+        allow update: if isOwner(userId) && isValidAchievement() && (!('id' in request.resource.data) || request.resource.data.id == resource.data.id) && (!('unlockedAt' in request.resource.data) || request.resource.data.unlockedAt == resource.data.unlockedAt);
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}
